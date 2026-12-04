@@ -1,0 +1,149 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+
+  --primary: #6575e8;
+  --primary-dark: #5263d5;
+  --primary-light: #eef0ff;
+
+  --navy: #243b67;
+  --teal: #35bdb0;
+  --lavender: #eef1ff;
+
+  --background: #f5f7fb;
+  --surface: #ffffff;
+  --surface-hover: #f8f9fd;
+
+  --text: #263248;
+  --text-secondary: #78869b;
+  --text-light: #a1aabd;
+
+  --border: #e8ecf3;
+  --success: #239b70;
+  --warning: #e6a23c;
+  --danger: #df626e;
+
+  --shadow-sm: 0 2px 8px rgba(36, 59, 103, 0.04);
+  --shadow-md: 0 8px 24px rgba(36, 59, 103, 0.07);
+  --shadow-lg: 0 16px 40px rgba(36, 59, 103, 0.10);
+
+  --font-heading: 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  color: var(--text);
+  background: var(--background);
+
+  font-optical-sizing: auto;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-heading);
+  line-height: 1.3;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+::selection {
+  color: #ffffff;
+  background: var(--primary);
+}
+
+:focus-visible {
+  outline: 3px solid rgba(101, 117, 232, 0.35);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d5dbea;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #aab5cc;
+}
+
+/* Responsive defaults */
+
+@media (max-width: 768px) {
+  body {
+    font-size: 13px;
+  }
+}
