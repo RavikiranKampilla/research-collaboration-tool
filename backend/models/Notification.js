@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const notificationSchema = new mongoose.Schema(
@@ -8,26 +7,22 @@ const notificationSchema = new mongoose.Schema(
             ref: "User",
             required: true
         },
-
         sender: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             default: null
         },
-
         project: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Project",
             default: null
         },
-
         // Reference to the related team invitation
         invitation: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Invitation",
             default: null
         },
-
         type: {
             type: String,
             enum: [
@@ -36,26 +31,23 @@ const notificationSchema = new mongoose.Schema(
                 "discussion",
                 "reply",
                 "deadline",
+                "message",
                 "general"
             ],
             default: "general"
         },
-
         title: {
             type: String,
             required: true
         },
-
         message: {
             type: String,
             required: true
         },
-
         link: {
             type: String,
             default: ""
         },
-
         isRead: {
             type: Boolean,
             default: false

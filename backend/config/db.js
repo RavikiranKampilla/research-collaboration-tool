@@ -1,3 +1,9 @@
+
+const dns = require("dns");
+
+// Use Google DNS for MongoDB Atlas SRV resolution
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 const mongoose = require("mongoose");
 const { initializeGridFS } = require("./gridfs");
 
@@ -8,9 +14,8 @@ const connectDB = async () => {
         console.log("MongoDB connected successfully");
 
         initializeGridFS();
-
     } catch (error) {
-        console.log("MongoDB connection failed:", error.message);
+        console.error("MongoDB connection failed:", error.message);
         process.exit(1);
     }
 };

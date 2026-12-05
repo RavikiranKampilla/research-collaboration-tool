@@ -59,12 +59,11 @@ const createProject = async (req, res) => {
 // Get all projects accessible to current user
 const getProjects = async (req, res) => {
     try {
-        const projects = await Project.find({
-            $or: [
-                { owner: req.user._id },
-                { "members.user": req.user._id }
-            ]
-        })
+        const accessFilter = req.user.role === "admin"
+            ? {}
+            : { $or: [{ owner: req.user._id }, { "members.user": req.user._id }] };
+
+        const projects = await Project.find(accessFilter)
         .populate("owner", "name email")
         .populate("members.user", "name email")
         .sort({ updatedAt: -1 });
