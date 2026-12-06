@@ -3,7 +3,6 @@ const bcrypt = require("bcryptjs");
 const generateToken = require("../utils/generateToken");
 const mongoose = require("mongoose");
 const crypto = require("crypto");
-const nodemailer = require("nodemailer");
 const { Readable } = require("stream");
 const { pipeline } = require("stream/promises");
 const { getGridFS } = require("../config/gridfs");
@@ -19,39 +18,38 @@ const hashOtp = (otp) =>
     crypto.createHash("sha256").update(otp).digest("hex");
 
 const sendLoginOtpEmail = async (user, otp) => {
-    const { EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS, EMAIL_FROM } = process.env;
+    const { RESEND_API_KEY, RESEND_FROM_EMAIL } = process.env;
 
-    if (!EMAIL_HOST || !EMAIL_PORT || !EMAIL_USER || !EMAIL_PASS || !EMAIL_FROM) {
-        throw new Error("Email service is not configured. Check the backend SMTP environment variables.");
+    if (!RESEND_API_KEY) {
+        throw new Error("Resend is not configured. Add RESEND_API_KEY to the backend environment.");
     }
 
-    const port = Number(EMAIL_PORT);
-    if (!Number.isInteger(port) || port <= 0) {
-        throw new Error("Invalid EMAIL_PORT. Use 587 for Gmail STARTTLS or 465 for SSL.");
-    }
+    // Resend's onboarding sender is for testing only. It can only deliver to
+    // the email address associated with the Resend account until a domain is verified.
+    const from = RESEND_FROM_EMAIL || "ResearchHub <onboarding@resend.dev>";
 
-    const transporter = nodemailer.createTransport({
-        host: EMAIL_HOST,
-        port,
-        secure: port === 465,
-        requireTLS: port === 587,
-        auth: { user: EMAIL_USER, pass: EMAIL_PASS },
-        connectionTimeout: 15000,
-        greetingTimeout: 15000,
-        socketTimeout: 20000,
-    });
-
-    try {
-        await transporter.sendMail({
-            from: EMAIL_FROM,
-            to: user.email,
+    const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${RESEND_API_KEY}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            from,
+            to: [user.email],
             subject: "Your ResearchHub sign-in verification code",
             text: `Hello ${user.name}, your ResearchHub verification code is ${otp}. It expires in 5 minutes. If you did not try to sign in, you can ignore this email.`,
-            html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#202033"><h2>ResearchHub sign-in</h2><p>Hello ${String(user.name || "Researcher").replace(/[<>&\"]/g, "")},</p><p>Use this code to complete your sign-in:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f3f0ff;border-radius:12px;text-align:center;color:#6636d9">${otp}</div><p>This code expires in 5 minutes. If you did not try to sign in, you can ignore this email.</p></div>`,
-        });
-    } finally {
-        transporter.close();
+            html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#202033"><h2>ResearchHub sign-in</h2><p>Hello ${String(user.name || "Researcher").replace(/[<>&\"]/g, "")},</p><p>Use this code to complete your sign-in:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f3f0ff;border-radius:12px;text-align:center;color:#6636d9">${otp}</div><p>This code expires in 5 minutes. If you did not try to sign in, you can ignore this email.</p></div>`
+        })
+    });
+
+    if (!response.ok) {
+        const details = await response.text();
+        console.error("Resend API error:", response.status, details);
+        throw new Error(`Resend email request failed (${response.status}). Check the Resend API key, sender, and recipient restrictions.`);
     }
+
+    return response.json();
 };
 
 const issueLoginOtp = async (user) => {
