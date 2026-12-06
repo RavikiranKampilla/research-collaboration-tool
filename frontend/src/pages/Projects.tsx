@@ -207,9 +207,9 @@ function Projects({ onNavigate }: ProjectsProps) {
     if (search) {
       result = result.filter(
         (project) =>
-          project.name.toLowerCase().includes(search) ||
-          project.description.toLowerCase().includes(search) ||
-          project.category.toLowerCase().includes(search)
+          (project.name ?? "").toLowerCase().includes(search) ||
+          (project.description ?? "").toLowerCase().includes(search) ||
+          (project.category ?? "").toLowerCase().includes(search)
       );
     }
 
@@ -231,11 +231,15 @@ function Projects({ onNavigate }: ProjectsProps) {
         break;
 
       case "name":
-        result.sort((a, b) => a.name.localeCompare(b.name));
+        result.sort((a, b) =>
+          (a.name ?? "").localeCompare(b.name ?? "")
+        );
         break;
 
       case "progress":
-        result.sort((a, b) => b.progress - a.progress);
+        result.sort(
+          (a, b) => (b.progress ?? 0) - (a.progress ?? 0)
+        );
         break;
 
       case "newest":
@@ -256,6 +260,10 @@ function Projects({ onNavigate }: ProjectsProps) {
 
     try {
       if (editingProject) {
+        if (!editingProject.id) {
+          throw new Error("Cannot update project: project ID is missing.");
+        }
+
         const updatedData: ProjectData = {
           ...toProjectData(editingProject),
           ...projectData,
@@ -325,6 +333,11 @@ function Projects({ onNavigate }: ProjectsProps) {
 
     if (!confirmed) return;
 
+    if (!project.id) {
+      setError("Cannot delete project: project ID is missing.");
+      return;
+    }
+
     setError("");
 
     try {
@@ -349,6 +362,10 @@ function Projects({ onNavigate }: ProjectsProps) {
   const handleInviteMember = async (data: InviteFormData) => {
     if (!inviteProject) {
       throw new Error("No project selected.");
+    }
+
+    if (!inviteProject.id) {
+      throw new Error("Cannot invite member: project ID is missing.");
     }
 
     await teamAPI.addMember(inviteProject.id, {

@@ -13,8 +13,6 @@ import {
   taskAPI,
   projectAPI,
   type TaskData,
-  type TaskResponse,
-  type ProjectResponse,
 } from "../services/api";
 
 interface TasksProps {
@@ -760,3 +758,4 @@ function Tasks({ onNavigate }: TasksProps) {
 }
 
 export default Tasks;
+

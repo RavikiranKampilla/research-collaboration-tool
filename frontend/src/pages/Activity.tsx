@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity as ActivityIcon, BookOpen, CheckCircle2, FileText, Database,
+  Activity as ActivityIcon, BookOpen, FileText, Database,
   Flag, ListTodo, MessageSquare, RefreshCw, Search, Users, ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -188,3 +188,4 @@ export default function Activity() {
     </div>
   );
 }
+

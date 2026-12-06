@@ -8,7 +8,6 @@ import {
   Trash2,
   Eye,
   X,
-  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -536,3 +535,4 @@ export default function ProjectManagement() {
     </div>
   );
 }
+

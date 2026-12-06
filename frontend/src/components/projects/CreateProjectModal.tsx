@@ -72,7 +72,7 @@ function CreateProjectModal({
     if (
       member &&
       !form.members.some(
-        (existing) => existing.toLowerCase() === member.toLowerCase()
+        (existing: string) => existing.toLowerCase() === member.toLowerCase()
       )
     ) {
       setForm((previous) => ({
@@ -87,7 +87,7 @@ function CreateProjectModal({
   const removeMember = (member: string) => {
     setForm((previous) => ({
       ...previous,
-      members: previous.members.filter((item) => item !== member),
+      members: previous.members.filter((item: string) => item !== member),
     }));
   };
 
@@ -316,7 +316,7 @@ function CreateProjectModal({
 
               {form.members.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {form.members.map((member) => (
+                  {form.members.map((member: string) => (
                     <span
                       key={member}
                       className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-300"
@@ -379,3 +379,4 @@ function CreateProjectModal({
 }
 
 export default CreateProjectModal;
+

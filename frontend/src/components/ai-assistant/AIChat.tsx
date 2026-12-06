@@ -71,7 +71,6 @@ function AIChat({
   const [error, setError] = useState("");
   const [projects, setProjects] = useState<any[]>([]);
   const [projectId, setProjectId] = useState("");
-  const [paperFile, setPaperFile] = useState<File | null>(null);
   const [uploadedFileId, setUploadedFileId] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState("");
   const [isUploading, setIsUploading] = useState(false);
@@ -79,27 +78,36 @@ function AIChat({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
   const lastHandledPromptRef = useRef<number | null>(null);
 
   // Load accessible projects so the uploaded paper is stored in the correct project.
   useEffect(() => {
     let cancelled = false;
+
     const loadProjects = async () => {
       try {
         const result = await projectAPI.getAll();
         if (cancelled) return;
+
         const list = Array.isArray(result) ? result : [];
         setProjects(list);
-        if (list.length) setProjectId(String(list[0]._id || list[0].id));
+
+        if (list.length) {
+          setProjectId(String(list[0]._id || list[0].id));
+        }
       } catch (err) {
-        if (!cancelled) setError(`Unable to load projects: ${getErrorMessage(err)}`);
+        if (!cancelled) {
+          setError(`Unable to load projects: ${getErrorMessage(err)}`);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
     };
+
     loadProjects();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Prefill input when a quick action is selected.
@@ -126,34 +134,49 @@ function AIChat({
   }, [selectedFile]);
 
   const handlePaperSelection = async (file: File) => {
-    const valid = file.type === "application/pdf" ||
-      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+    const valid =
+      file.type === "application/pdf" ||
+      file.type ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
       /\.(pdf|docx)$/i.test(file.name);
+
     if (!valid) {
       setError("Please select a PDF or DOCX research paper.");
       return;
     }
+
     if (file.size > 20 * 1024 * 1024) {
       setError("File size must be less than 20 MB.");
       return;
     }
-    setPaperFile(file);
+
     setUploadedFileId("");
     setUploadedFileName(file.name);
     setError("");
+
     if (!projectId) {
       setError("Please select a project before uploading a paper.");
       return;
     }
+
     try {
       setIsUploading(true);
+
       const result = await documentAPI.upload(
-        { title: file.name, description: "Uploaded from AI Research Assistant" },
+        {
+          title: file.name,
+          description: "Uploaded from AI Research Assistant",
+        },
         file,
         projectId
       );
+
       const saved = result.file;
-      if (!saved?.id) throw new Error("Upload completed but no document ID was returned.");
+
+      if (!saved?.id) {
+        throw new Error("Upload completed but no document ID was returned.");
+      }
+
       setUploadedFileId(saved.id);
       setUploadedFileName(saved.name || file.name);
     } catch (err) {
@@ -165,28 +188,55 @@ function AIChat({
 
   const analyzePaper = async () => {
     if (!uploadedFileId || isAnalyzing || isUploading) return;
+
     try {
       setIsAnalyzing(true);
       setError("");
-      const question = input.trim() || "Analyze this research paper. Explain its abstract, key findings, methodology, research gaps, limitations and future directions.";
+
+      const question =
+        input.trim() ||
+        "Analyze this research paper. Explain its abstract, key findings, methodology, research gaps, limitations and future directions.";
+
       const token = sessionStorage.getItem("researchhub_token");
-      const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "");
-      const response = await fetch(`${baseUrl}/ai/analyze/${uploadedFileId}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ question }),
-      });
+
+      const baseUrl = (
+        import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+      ).replace(/\/$/, "");
+
+      const response = await fetch(
+        `${baseUrl}/ai/analyze/${uploadedFileId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ question }),
+        }
+      );
+
       const data = await response.json();
-      if (!response.ok) throw new Error(data?.message || "Paper analysis failed.");
+
+      if (!response.ok) {
+        throw new Error(data?.message || "Paper analysis failed.");
+      }
+
       const userText = question;
+
       setMessages((previous) => [
         ...previous,
-        { id: Date.now(), role: "user", content: `Analyze paper: ${uploadedFileName}\n${userText}` },
-        { id: Date.now() + 1, role: "assistant", content: data.reply || "No analysis was returned." },
+        {
+          id: Date.now(),
+          role: "user",
+          content: `Analyze paper: ${uploadedFileName}\n${userText}`,
+        },
+        {
+          id: Date.now() + 1,
+          role: "assistant",
+          content: data.reply || "No analysis was returned.",
+        },
       ]);
+
       setInput("");
     } catch (err) {
       setError(getErrorMessage(err));
@@ -196,20 +246,31 @@ function AIChat({
   };
 
   const removePaper = () => {
-    setPaperFile(null);
     setUploadedFileId("");
     setUploadedFileName("");
+
     if (selectedFile) onRemoveSelectedFile();
-    if (fileInputRef.current) fileInputRef.current.value = "";
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
-  // Send the recent chat context to the AI backend. Gemini expects assistant replies as role "model".
+  // Send the recent chat context to the AI backend.
+  // Gemini expects assistant replies as role "model".
   const sendMessage = async (message?: string) => {
     const content = (message ?? input).trim();
+
     if (!content || isSending || isLoading) return;
 
-    const userMessage: ChatMessage = { id: Date.now(), role: "user", content };
+    const userMessage: ChatMessage = {
+      id: Date.now(),
+      role: "user",
+      content,
+    };
+
     const nextMessages = [...messages, userMessage];
+
     setMessages(nextMessages);
     setInput("");
     setIsSending(true);
@@ -217,21 +278,37 @@ function AIChat({
 
     try {
       const history = nextMessages
-        .filter((item, index) => !(index === 0 && item.role === "assistant" && item.content === WELCOME_MESSAGE))
+        .filter(
+          (item, index) =>
+            !(
+              index === 0 &&
+              item.role === "assistant" &&
+              item.content === WELCOME_MESSAGE
+            )
+        )
         .slice(-11)
         .map((item) => ({
-          role: item.role === "assistant" ? "model" as const : "user" as const,
+          role:
+            item.role === "assistant"
+              ? ("model" as const)
+              : ("user" as const),
           text: item.content,
         }));
 
-      const response = await aiAPI.sendMessage({ messages: history });
-      if (!response?.reply) throw new Error("The AI service returned an empty response.");
+      const response = await aiAPI.sendMessage({
+        messages: history,
+      });
+
+      if (!response?.reply) {
+        throw new Error("The AI service returned an empty response.");
+      }
 
       const assistantMessage: ChatMessage = {
         id: Date.now() + 1,
         role: "assistant",
         content: response.reply,
       };
+
       setMessages((previous) => [...previous, assistantMessage]);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -254,15 +331,19 @@ function AIChat({
 
   // Attachments are intentionally disabled until the backend supports document analysis.
 
-  // Clear the current in-memory chat. The backend has no conversation-delete endpoint.
+  // Clear the current in-memory chat.
+  // The backend has no conversation-delete endpoint.
   const clearChat = () => {
     if (isSending || isLoading) return;
+
     setError("");
+
     setMessages([
       {
         id: Date.now(),
         role: "assistant",
-        content: "Conversation cleared. What research topic would you like to explore next?",
+        content:
+          "Conversation cleared. What research topic would you like to explore next?",
       },
     ]);
   };
@@ -420,19 +501,77 @@ function AIChat({
       {/* Input area */}
       <div className="border-t border-white/[0.06] p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <label className="text-xs text-gray-500" htmlFor="ai-project">Project for paper</label>
-          <select id="ai-project" value={projectId} onChange={(e) => { setProjectId(e.target.value); setUploadedFileId(""); setPaperFile(null); setUploadedFileName(""); }} disabled={isUploading || isAnalyzing} className="max-w-full rounded-lg border border-white/[0.08] bg-[#0e0f18] px-3 py-2 text-xs text-gray-200">
-            {projects.length === 0 && <option value="">No projects available</option>}
-            {projects.map((project) => <option key={project._id || project.id} value={project._id || project.id}>{project.title || project.name || "Untitled project"}</option>)}
+          <label
+            className="text-xs text-gray-500"
+            htmlFor="ai-project"
+          >
+            Project for paper
+          </label>
+
+          <select
+            id="ai-project"
+            value={projectId}
+            onChange={(e) => {
+              setProjectId(e.target.value);
+              setUploadedFileId("");
+              setUploadedFileName("");
+            }}
+            disabled={isUploading || isAnalyzing}
+            className="max-w-full rounded-lg border border-white/[0.08] bg-[#0e0f18] px-3 py-2 text-xs text-gray-200"
+          >
+            {projects.length === 0 && (
+              <option value="">No projects available</option>
+            )}
+
+            {projects.map((project) => (
+              <option
+                key={project._id || project.id}
+                value={project._id || project.id}
+              >
+                {project.title || project.name || "Untitled project"}
+              </option>
+            ))}
           </select>
         </div>
-        <input ref={fileInputRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) handlePaperSelection(file); e.target.value = ""; }} />
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handlePaperSelection(file);
+            e.target.value = "";
+          }}
+        />
+
         {uploadedFileName && (
           <div className="mb-3 flex items-center justify-between rounded-lg border border-violet-400/20 bg-violet-500/10 px-3 py-2 text-xs text-violet-200">
-            <span className="flex min-w-0 items-center gap-2"><FileText size={15} /><span className="truncate">{uploadedFileName}</span><span className="shrink-0">{isUploading ? "Uploading..." : uploadedFileId ? "Uploaded" : "Selected"}</span></span>
-            <button type="button" onClick={removePaper} disabled={isAnalyzing || isUploading} title="Remove paper" className="ml-2 text-gray-400 hover:text-red-300"><X size={15} /></button>
+            <span className="flex min-w-0 items-center gap-2">
+              <FileText size={15} />
+              <span className="truncate">{uploadedFileName}</span>
+              <span className="shrink-0">
+                {isUploading
+                  ? "Uploading..."
+                  : uploadedFileId
+                    ? "Uploaded"
+                    : "Selected"}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              onClick={removePaper}
+              disabled={isAnalyzing || isUploading}
+              title="Remove paper"
+              className="ml-2 text-gray-400 hover:text-red-300"
+            >
+              <X size={15} />
+            </button>
           </div>
         )}
+
         <div className="flex items-end gap-3 rounded-xl border border-white/[0.08] bg-[#0e0f18] p-3 transition focus-within:border-violet-500/40">
           <button
             type="button"
@@ -455,15 +594,25 @@ function AIChat({
           />
 
           {uploadedFileId && (
-            <button type="button" onClick={analyzePaper} disabled={isAnalyzing || isUploading || isSending} className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-cyan-500 disabled:opacity-40">
+            <button
+              type="button"
+              onClick={analyzePaper}
+              disabled={isAnalyzing || isUploading || isSending}
+              className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-cyan-500 disabled:opacity-40"
+            >
               {isAnalyzing ? "Analyzing..." : "Analyze Paper"}
             </button>
           )}
+
           <button
             type="button"
             onClick={() => sendMessage()}
             disabled={
-              !input.trim() || isSending || isLoading || isUploading || isAnalyzing
+              !input.trim() ||
+              isSending ||
+              isLoading ||
+              isUploading ||
+              isAnalyzing
             }
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -472,7 +621,11 @@ function AIChat({
         </div>
 
         <p className="mt-2 text-center text-[10px] text-gray-600">
-          {isUploading ? "Uploading research paper..." : isAnalyzing ? "Analyzing paper with Gemini..." : "AI research assistant · Upload PDF/DOCX to analyze · Press Enter to send · Shift + Enter for a new line."}
+          {isUploading
+            ? "Uploading research paper..."
+            : isAnalyzing
+              ? "Analyzing paper with Gemini..."
+              : "AI research assistant · Upload PDF/DOCX to analyze · Press Enter to send · Shift + Enter for a new line."}
         </p>
       </div>
     </section>
