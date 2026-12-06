@@ -25,20 +25,33 @@ const sendLoginOtpEmail = async (user, otp) => {
         throw new Error("Email service is not configured. Check the backend SMTP environment variables.");
     }
 
+    const port = Number(EMAIL_PORT);
+    if (!Number.isInteger(port) || port <= 0) {
+        throw new Error("Invalid EMAIL_PORT. Use 587 for Gmail STARTTLS or 465 for SSL.");
+    }
+
     const transporter = nodemailer.createTransport({
         host: EMAIL_HOST,
-        port: Number(EMAIL_PORT),
-        secure: Number(EMAIL_PORT) === 465,
+        port,
+        secure: port === 465,
+        requireTLS: port === 587,
         auth: { user: EMAIL_USER, pass: EMAIL_PASS },
+        connectionTimeout: 15000,
+        greetingTimeout: 15000,
+        socketTimeout: 20000,
     });
 
-    await transporter.sendMail({
-        from: EMAIL_FROM,
-        to: user.email,
-        subject: "Your ResearchHub sign-in verification code",
-        text: `Hello ${user.name}, your ResearchHub verification code is ${otp}. It expires in 5 minutes. If you did not try to sign in, you can ignore this email.`,
-        html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#202033"><h2>ResearchHub sign-in</h2><p>Hello ${String(user.name || "Researcher").replace(/[<>&"]/g, "")},</p><p>Use this code to complete your sign-in:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f3f0ff;border-radius:12px;text-align:center;color:#6636d9">${otp}</div><p>This code expires in 5 minutes. If you did not request it, you can ignore this email.</p></div>`,
-    });
+    try {
+        await transporter.sendMail({
+            from: EMAIL_FROM,
+            to: user.email,
+            subject: "Your ResearchHub sign-in verification code",
+            text: `Hello ${user.name}, your ResearchHub verification code is ${otp}. It expires in 5 minutes. If you did not try to sign in, you can ignore this email.`,
+            html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#202033"><h2>ResearchHub sign-in</h2><p>Hello ${String(user.name || "Researcher").replace(/[<>&\"]/g, "")},</p><p>Use this code to complete your sign-in:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f3f0ff;border-radius:12px;text-align:center;color:#6636d9">${otp}</div><p>This code expires in 5 minutes. If you did not try to sign in, you can ignore this email.</p></div>`,
+        });
+    } finally {
+        transporter.close();
+    }
 };
 
 const issueLoginOtp = async (user) => {
@@ -386,7 +399,15 @@ const firebaseLogin = async (req, res) => {
             if (changed) await user.save();
         }
 
-        await issueLoginOtp(user);
+        try {
+            await issueLoginOtp(user);
+        } catch (emailError) {
+            console.error("Firebase login email OTP error:", emailError.message);
+            return res.status(503).json({
+                message: "Your account was authenticated, but the verification email could not be sent. Please try again later."
+            });
+        }
+
         return res.status(200).json({
             requiresOtp: true,
             email: user.email,
